@@ -25,9 +25,8 @@
   #count .u { font-size: 18px; margin-left: 6px; opacity: .7; }
   @keyframes pop { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
   #talk { display: flex; gap: 10px; align-items: flex-start; min-height: 96px; }
-  #face { font-size: 40px; width: 52px; height: 52px; display: grid; place-items: center; background: rgba(255,255,255,.1); border-radius: 50%; flex: none; }
   #bubble {
-    position: relative; background: rgba(255,255,255,.12); border-radius: 6px 18px 18px 18px; padding: 12px 14px; font-size: 17px; line-height: 1.5;
+    position: relative; background: rgba(255,255,255,.12); border-radius: 18px; padding: 12px 14px; font-size: 17px; line-height: 1.5;
     word-break: keep-all; min-height: 52px; flex: 1;
   }
   #bubble.in { animation: bub .25s ease-out; }
@@ -62,7 +61,7 @@
 <div id="app">
   <header><b>방금 뭐 눌렀게?</b><button id="mute" type="button">소리 켜짐</button></header>
   <div id="count"><span class="n" id="n">0</span><span class="u">걸음</span></div>
-  <div id="talk"><div id="face">😏</div><div id="bubble"><span id="msg"></span><span id="q"></span></div></div>
+  <div id="talk"><div id="bubble"><span id="msg"></span><span id="q"></span></div></div>
   <div id="lock"><i></i></div>
   <div id="pad"></div>
   <footer id="stats"></footer>
@@ -77,7 +76,7 @@
   const COLORS = [
     { n: '빨강', c: '#ff7a8a', s: '●', f: 392 }, { n: '노랑', c: '#ffd86b', s: '▲', f: 440 },
     { n: '초록', c: '#7be0a0', s: '■', f: 494 }, { n: '파랑', c: '#7ab8ff', s: '◆', f: 523 },
-    { n: '보라', c: '#c39bff', s: '★', f: 587 }, { n: '주황', c: '#ffa56b', s: '♥', f: 659 }
+    { n: '보라', c: '#c39bff', s: '▼', f: 587 }, { n: '주황', c: '#ffa56b', s: '✚', f: 659 }
   ];
 
   // ---------- 저장 ----------
@@ -117,10 +116,9 @@
   function jingle(ok) { if (ok) { beep(660, .12, 'triangle', .1); setTimeout(() => beep(990, .2, 'triangle', .1), 110); } else { beep(220, .25, 'sawtooth', .07); setTimeout(() => beep(165, .35, 'sawtooth', .07), 180); } }
 
   // ---------- 말풍선 ----------
-  function say(text, face, q) {
+  function say(text, q) {
     $('msg').textContent = text;
     $('q').textContent = q || '';
-    $('face').textContent = face || '😏';
     const b = $('bubble'); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
   }
   function stats() {
@@ -182,11 +180,11 @@
     const m = MILE[steps] || (steps > 1000 && steps % 500 === 0 ? steps.toLocaleString('ko-KR') + '걸음. 아직도 여기 계시네요.' : null);
     if (activeColors() !== prevN) {
       order = shuffle(order);
-      say(L.unlock, '😈'); renderPad();
+      say(L.unlock); renderPad();
     } else if (m) {
-      say(m, '😎');
+      say(m);
     } else if (steps % 7 === 0 && Math.random() < 0.7) {
-      say(pick(L.taunt), pick(['😏', '🙄', '😌', '🤭']));
+      say(pick(L.taunt));
     }
     if (--countdown <= 0) setTimeout(startQuiz, m ? 1100 : 350);
   }
@@ -247,7 +245,7 @@
   function startQuiz() {
     if (mode !== 'press') return;
     quiz = buildQuiz(); lastType = quiz.type; mode = 'quiz';
-    say(pick(L.intro), '🤔', quiz.q);
+    say(pick(L.intro), quiz.q);
     $('bubble').classList.add('quiz');
     quizReady = false;
     const lockMs = 1800 + Math.min(1200, quiz.q.length * 40);
@@ -279,22 +277,22 @@
     const ok = idx === correctIdx;
     for (let i = 0; i < btns.length; i++) { if (i === correctIdx) btns[i].classList.add('ok'); else if (i === idx) btns[i].classList.add('no'); else btns[i].classList.add('dim'); }
     qTotal++;
-    let text, face;
+    let text;
     if (ok) {
       qRight++; streak++; wrongStreak = 0; bestStreak = Math.max(bestStreak, streak);
-      text = L.streak[streak] || pick(L.right); face = '😮';
+      text = L.streak[streak] || pick(L.right);
     } else {
       streak = 0; wrongStreak++;
       const a = quiz.opts[correctIdx].label;
       text = wrongStreak === 3 ? pick(L.wrongStreak) : pick(quiz.real && Math.random() < 0.6 ? L.wrongReal : L.wrong).replace('{a}', a);
-      face = '😂';
+     
       if (wrongStreak === 3) wrongStreak = 0;
     }
     store.set('qTotal', qTotal); store.set('qRight', qRight); store.set('bestStreak', bestStreak);
-    jingle(ok); say(text, face, ''); stats();
+    jingle(ok); say(text); stats();
     setTimeout(() => {
       mode = 'press'; quiz = null;
-      if (steps >= 60 && Math.random() < 0.5) { order = shuffle(order); renderPad(); say(L.shuffle, '😏'); } else renderPad();
+      if (steps >= 60 && Math.random() < 0.5) { order = shuffle(order); renderPad(); say(L.shuffle); } else renderPad();
       resetCountdown(); armIdle();
     }, ok ? 1700 : 2300);
   }
@@ -303,7 +301,7 @@
   function armIdle() {
     clearTimeout(idleTimer); idleCount = 0;
     idleTimer = setTimeout(function tick() {
-      if (mode === 'press') { say(pick(L.idle), pick(['😴', '🥱', '👀'])); }
+      if (mode === 'press') { say(pick(L.idle)); }
       idleTimer = setTimeout(tick, 16000 + idleCount++ * 4000);
     }, 14000);
   }
@@ -322,7 +320,7 @@
   order = shuffle(order);
   bumpCount(); setHue(); renderPad(); stats(); resetCountdown(); armIdle();
   const intro = returning ? pick(L.back(steps.toLocaleString('ko-KR'))) : pick(L.first);
-  say(intro, '😏');
+  say(intro);
 })();
 </script>
 </body>
