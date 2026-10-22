@@ -60,7 +60,7 @@
 <body>
 <div id="app">
   <header><b>방금 뭐 눌렀게?</b><button id="mute" type="button">소리 켜짐</button></header>
-  <div id="count"><span class="n" id="n">0</span><span class="u">걸음</span></div>
+  <div id="count"><span class="n" id="n">0</span></div>
   <div id="talk"><div id="bubble"><span id="msg"></span><span id="q"></span></div></div>
   <div id="lock"><i></i></div>
   <div id="pad"></div>
@@ -126,8 +126,8 @@
   }
 
   const L = {
-    first: ['버튼을 누르세요. 그게 전부예요. 진짜로요.', '누르면 한 걸음 가요. 어디로 가는지는 저도 몰라요.'],
-    back: n => ['또 오셨네요. 저번에 ' + n + '걸음까지 갔던 거 기억나세요? 저는 기억해요 ㅎㅎ', '돌아왔네요. ' + n + '걸음에서 멈춘 사람이 누구더라… 아, 당신이네요.'],
+    first: ['버튼을 누르세요. 그게 전부예요. 진짜로요.', '누르면 숫자가 올라가요. 그게 전부예요.'],
+    back: n => ['또 오셨네요. 저번에 ' + n + '번 눌렀던 거 기억나세요? 저는 기억해요 ㅎㅎ', '돌아왔네요. ' + n + '번에서 멈춘 사람이 누구더라… 아, 당신이네요.'],
     taunt: ['계속 누르시네요. 이유가 있나요?', '손가락 안 아파요?', '방금 뭐 눌렀는지 기억하고 있죠? …설마요.', '저는 안 지쳐요. 끝이 없거든요.', '지금 괜히 진지한 표정 짓고 있죠?', '이거 누른다고 뭐가 생기진 않아요.', '그래도 누르는 거 보면 귀엽네요.', '혹시 다음 질문이 뭘까 기다리는 중?'],
     intro: ['잠깐, 질문이요.', '자, 퀴즈 타임. 도망가기 없기예요.', '아 맞다, 하나 물어볼게요.', '집중하세요. 시험이에요 ㅎㅎ', '방심하셨죠? 질문이요.'],
     right: ['오, 맞혔어요. 의외네요.', '정답. 우연이죠?', '와, 기억력 쓸 만한데요?', '맞았어요. 칭찬은 안 해요.', '맞혔다고 너무 좋아하진 마세요.'],
@@ -140,9 +140,9 @@
     shuffle: '아, 버튼 위치 바꿨어요. 눈치챘어요? 아닐 것 같은데.'
   };
   const MILE = {
-    10: '10걸음! 별거 아니에요.', 25: '25걸음. 슬슬 손에 익죠?', 50: '50걸음. 배경 색 바뀐 거 눈치챘어요?',
-    100: '100걸음! 박수… 는 못 쳐 드려요. 손이 없어서.', 250: '250걸음. 시간 많네요?', 500: '500걸음. 진짜 끝까지 가실 거예요? 끝이 없다니까요.',
-    1000: '1000걸음. 인정할게요, 대단하세요. 쓸데없이요.'
+    10: '10번! 별거 아니에요.', 25: '25번. 슬슬 손에 익죠?', 50: '50번. 배경 색 바뀐 거 눈치챘어요?',
+    100: '100번! 박수… 는 못 쳐 드려요. 손이 없어서.', 250: '250번. 시간 많네요?', 500: '500번. 진짜 끝까지 가실 거예요? 끝이 없다니까요.',
+    1000: '1000번. 인정할게요, 대단하세요. 쓸데없이요.'
   };
 
   // ---------- 화면 ----------
@@ -177,7 +177,7 @@
     beep(COLORS[i].f, .1, 'triangle', .08);
     armIdle();
 
-    const m = MILE[steps] || (steps > 1000 && steps % 500 === 0 ? steps.toLocaleString('ko-KR') + '걸음. 아직도 여기 계시네요.' : null);
+    const m = MILE[steps] || (steps > 1000 && steps % 500 === 0 ? steps.toLocaleString('ko-KR') + '번. 아직도 여기 계시네요.' : null);
     if (activeColors() !== prevN) {
       order = shuffle(order);
       say(L.unlock); renderPad();
@@ -186,7 +186,7 @@
     } else if (steps % 7 === 0 && Math.random() < 0.7) {
       say(pick(L.taunt));
     }
-    if (--countdown <= 0) setTimeout(startQuiz, m ? 1100 : 350);
+    if (--countdown <= 0) setTimeout(() => (!pending && steps >= 12 && Math.random() < 0.28 ? startMemo() : startQuiz()), m ? 1100 : 350);
   }
 
   // ---------- 퀴즈 ----------
@@ -203,14 +203,57 @@
   const WD = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
   const hour12 = h => (h < 12 ? '오전 ' : '오후 ') + (h % 12 === 0 ? 12 : h % 12) + '시';
 
+  const WORDS = ['사과', '기차', '우산', '연필', '시계', '모자', '의자', '바다', '구름', '가방', '거울', '나무', '신발', '책상', '달걀', '열쇠', '안경', '지갑'];
+  const CATS = { '과일': ['사과', '포도', '귤', '수박', '딸기', '복숭아'], '동물': ['강아지', '고양이', '토끼', '말', '사자', '돼지'], '채소': ['당근', '배추', '오이', '감자', '양파', '시금치'], '탈것': ['버스', '기차', '비행기', '자전거', '택시', '오토바이'], '악기': ['피아노', '기타', '바이올린', '드럼', '플루트', '트럼펫'] };
+  const SEASONS = ['봄', '여름', '가을', '겨울'];
+  const TOPIC = { last: '색깔', nback: '색깔', absent: '색깔', date: '날짜', weekday: '요일', month: '월', year: '연도', hour: '시각', steps: '누른 횟수', math: '계산', cat: '분류', season: '계절', words: '단어', digits: '숫자' };
+  const TOPICS = ['색깔', '날짜', '요일', '월', '연도', '시각', '누른 횟수', '계산', '분류', '계절', '단어', '숫자'];
+  let pending = null, lastTopic = '';
+  const won = v => v.toLocaleString('ko-KR') + '원';
+  function stepOpts(correct, unit, fmt) {
+    const set = new Set([correct]); let g = 0;
+    while (set.size < 4 && g++ < 100) { const v = correct + rand(-4, 4) * unit; if (v >= 0) set.add(v); }
+    return shuffle([...set]).map(v => ({ label: fmt(v), v }));
+  }
+  function buildMath() {
+    const k = rand(0, 4);
+    if (k === 0) { const a = rand(12, 59), b = rand(12, 39); return { q: a + ' + ' + b + ' = ?', ans: a + b, opts: numOpts(a + b, 0, 999, v => String(v), 9) }; }
+    if (k === 1) { const a = rand(40, 99), b = rand(11, a - 10); return { q: a + ' - ' + b + ' = ?', ans: a - b, opts: numOpts(a - b, 0, 999, v => String(v), 9) }; }
+    if (k === 2) { const a = rand(3, 9), b = rand(3, 9); return { q: a + ' x ' + b + ' = ?', ans: a * b, opts: numOpts(a * b, 0, 999, v => String(v), 8) }; }
+    if (k === 3) { const paid = pick([5000, 10000]), price = rand(10, (paid - 500) / 100) * 100; return { q: won(paid) + '을 내고 ' + won(price) + '짜리를 사면 거스름돈은?', ans: paid - price, opts: stepOpts(paid - price, 100, won) }; }
+    return { q: '100에서 7을 두 번 빼면?', ans: 86, opts: numOpts(86, 0, 200, v => String(v), 8) };
+  }
+  function buildCat() {
+    const names = Object.keys(CATS), cat = pick(names), other = pick(names.filter(n => n !== cat));
+    const ans = pick(CATS[other]);
+    return { q: '다음 중 ' + cat + '에 속하지 않는 것은?', ans, opts: shuffle([ans, ...shuffle(CATS[cat]).slice(0, 3)]).map(v => ({ label: v, v })) };
+  }
+  function buildRecall() {
+    const pd = pending; pending = null;
+    if (pd.kind === 'words') {
+      const ans = pick(pd.data);
+      return { type: 'words', real: false, q: '아까 외우라고 한 단어 중 하나는?', ans, opts: shuffle([ans, ...shuffle(WORDS.filter(w => !pd.data.includes(w))).slice(0, 3)]).map(v => ({ label: v, v })) };
+    }
+    const rev = pd.data.slice().reverse().join(' · '), orig = pd.data.join(' · ');
+    const set = new Set([rev, orig]); let g = 0;
+    while (set.size < 4 && g++ < 100) set.add(shuffle(pd.data).join(' · '));
+    return { type: 'digits', real: false, q: '아까 본 숫자를 거꾸로 하면?', ans: rev, opts: shuffle([...set]).map(v => ({ label: v, v })) };
+  }
   function buildQuiz() {
+    const qz = pending ? buildRecall() : buildBase();
+    qz.topic = TOPIC[qz.type] || '앞 퀴즈';
+    return qz;
+  }
+  function buildBase() {
     const now = new Date(), act = [...Array(activeColors()).keys()];
     const types = [];
     const len = history.length;
-    types.push('last');
+    types.push('last', 'last');
     if (len >= 2 && steps >= 10) types.push('nback');
     if (steps >= 20) types.push('absent');
-    types.push('date', 'weekday', 'month');
+    types.push('date', 'weekday', 'month', 'season');
+    if (steps >= 6) types.push('math', 'cat');
+    if (steps >= 15 && lastTopic) types.push('recall');
     if (steps >= 8) types.push('hour', 'year', 'steps');
     let t = pick(types.filter(x => x !== lastType));
     if (t === 'absent') {
@@ -224,6 +267,10 @@
     }
     if (t === 'nback' && len < 2) t = 'last';
     switch (t) {
+      case 'math': { const m = buildMath(); return Object.assign({ type: t, real: false }, m); }
+      case 'cat': { const m = buildCat(); return Object.assign({ type: t, real: false }, m); }
+      case 'season': { const mo = now.getMonth() + 1, a = mo >= 3 && mo <= 5 ? 0 : mo >= 6 && mo <= 8 ? 1 : mo >= 9 && mo <= 11 ? 2 : 3; return { type: t, real: true, q: '지금은 어느 계절인가요?', opts: shuffle([0, 1, 2, 3]).map(v => ({ label: SEASONS[v], v })), ans: a }; }
+      case 'recall': { const ans = lastTopic; return { type: 'recall', real: false, q: '바로 앞 퀴즈는 무엇에 대한 질문이었나요?', ans, opts: shuffle([ans, ...shuffle(TOPICS.filter(x => x !== ans)).slice(0, 3)]).map(v => ({ label: v, v })) }; }
       case 'last': { const a = history[len - 1]; return { type: t, real: false, q: '방금 누른 색은?', opts: colorOpts(a, act), ans: a }; }
       case 'nback': {
         const maxN = steps >= 80 ? 5 : steps >= 30 ? 3 : 2;
@@ -234,7 +281,7 @@
       case 'month': return { type: t, real: true, q: '지금은 몇 월인가요?', opts: numOpts(now.getMonth() + 1, 1, 12, v => v + '월', 4), ans: now.getMonth() + 1 };
       case 'year': return { type: t, real: true, q: '올해는 몇 년도인가요?', opts: numOpts(now.getFullYear(), 1900, 3000, v => v + '년', 3), ans: now.getFullYear() };
       case 'hour': return { type: t, real: true, q: '지금은 대략 몇 시인가요?', opts: numOpts(now.getHours(), 0, 23, hour12, 4), ans: now.getHours() };
-      case 'steps': return { type: t, real: false, q: '지금 몇 걸음째인가요?', opts: numOpts(steps, 1, 1e9, v => v.toLocaleString('ko-KR') + '걸음', Math.max(3, Math.min(25, Math.floor(steps / 4)))), ans: steps };
+      case 'steps': return { type: t, real: false, q: '지금까지 몇 번 눌렀나요?', opts: numOpts(steps, 1, 1e9, v => v.toLocaleString('ko-KR') + '번', Math.max(3, Math.min(25, Math.floor(steps / 4)))), ans: steps };
       default: {
         const d = now.getDay(), ids = shuffle([0, 1, 2, 3, 4, 5, 6].filter(x => x !== d)).slice(0, 3);
         return { type: 'weekday', real: true, q: '오늘은 무슨 요일인가요?', opts: shuffle([d, ...ids]).map(v => ({ label: WD[v], v })), ans: d };
@@ -242,9 +289,26 @@
     }
   }
 
+  function startMemo() {
+    if (mode !== 'press') return;
+    mode = 'memo';
+    let data, label;
+    if (Math.random() < 0.5) { data = shuffle(WORDS).slice(0, 3); label = '다음 단어를 기억하세요'; pending = { kind: 'words', data }; }
+    else { const n = steps >= 100 ? 4 : 3; data = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, n); label = '다음 숫자를 순서대로 기억하세요'; pending = { kind: 'digits', data }; }
+    say(label, data.join(' · '));
+    $('bubble').classList.add('quiz');
+    const ms = 4200, lk = $('lock'); lk.style.setProperty('--lock', ms + 'ms'); lk.classList.remove('on'); void lk.offsetWidth; lk.classList.add('on');
+    beep(880, .08, 'square', .05);
+    renderPad(); Array.prototype.forEach.call($('pad').children, b => b.classList.add('wait'));
+    setTimeout(() => {
+      lk.classList.remove('on'); $('bubble').classList.remove('quiz');
+      mode = 'press'; countdown = rand(4, 7); renderPad(); say('좋아요. 계속 누르세요. 잊으면 안 돼요.'); armIdle();
+    }, ms);
+  }
+
   function startQuiz() {
     if (mode !== 'press') return;
-    quiz = buildQuiz(); lastType = quiz.type; mode = 'quiz';
+    quiz = buildQuiz(); lastType = quiz.type; if (quiz.type !== 'recall') lastTopic = quiz.topic; mode = 'quiz';
     say(pick(L.intro), quiz.q);
     $('bubble').classList.add('quiz');
     quizReady = false;
