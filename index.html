@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>방금 뭐 눌렀게?</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   @property --h { syntax: '<number>'; inherits: true; initial-value: 230; }
   :root { --h: 230; transition: --h 2.5s ease; }
@@ -11,14 +12,14 @@
   html, body { height: 100%; }
   body {
     min-height: 100dvh; color: #f3f1ff; user-select: none; -webkit-user-select: none;
-    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -0.01em;
     background: radial-gradient(ellipse at 50% 0%, hsl(var(--h) 45% 22%), hsl(calc(var(--h) + 30) 40% 9%) 70%);
     display: flex; justify-content: center;
   }
   #app { width: 100%; max-width: 480px; min-height: 100dvh; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
-  header { display: flex; justify-content: space-between; align-items: center; opacity: .8; font-size: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; opacity: .85; font-size: 15px; }
   header b { letter-spacing: .5px; }
-  #mute { background: none; border: 1px solid rgba(255,255,255,.25); color: inherit; border-radius: 20px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+  #mute { font-family: inherit; background: none; border: 1px solid rgba(255,255,255,.25); color: inherit; border-radius: 20px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
   #count { text-align: center; line-height: 1; }
   #count .n { font-size: 76px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 4px 30px rgba(0,0,0,.35); display: inline-block; }
   #count .n.pop { animation: pop .18s ease-out; }
@@ -26,12 +27,12 @@
   @keyframes pop { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
   #talk { display: flex; gap: 10px; align-items: flex-start; min-height: 96px; }
   #bubble {
-    position: relative; background: rgba(255,255,255,.12); border-radius: 18px; padding: 12px 14px; font-size: 17px; line-height: 1.5;
+    position: relative; background: rgba(255,255,255,.12); border-radius: 18px; padding: 14px 16px; font-size: 19px; line-height: 1.55; font-weight: 500;
     word-break: keep-all; min-height: 52px; flex: 1;
   }
   #bubble.in { animation: bub .25s ease-out; }
   @keyframes bub { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
-  #q { font-weight: 800; color: #ffe9a8; display: block; margin-top: 8px; font-size: 26px; line-height: 1.35; }
+  #q { font-weight: 700; color: #ffe9a8; display: block; margin-top: 8px; font-size: 26px; line-height: 1.35; }
   #bubble.quiz { background: rgba(255,233,168,.16); box-shadow: 0 0 0 2px rgba(255,233,168,.55); }
   .btn.wait { opacity: .35; pointer-events: none; filter: grayscale(.6); }
   #lock { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; display: none; }
@@ -49,11 +50,11 @@
   }
   .btn:active, .btn.hit { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0,0,0,.28), 0 3px 10px rgba(0,0,0,.3); }
   .btn .k { position: absolute; left: 10px; top: 6px; font-size: 12px; color: rgba(0,0,0,.4); }
-  .btn.txt { background: rgba(255,255,255,.14); color: #fff; font-size: 20px; font-weight: 700; padding: 8px; }
+  .btn.txt { background: rgba(255,255,255,.14); color: #fff; font-size: 22px; font-weight: 600; padding: 8px; }
   .btn.ok { outline: 4px solid #8dffb0; filter: brightness(1.15); }
   .btn.no { outline: 4px solid #ff7b8f; opacity: .55; }
   .btn.dim { opacity: .4; }
-  footer { text-align: center; font-size: 13px; opacity: .6; min-height: 18px; }
+  footer { text-align: center; font-size: 14px; opacity: .7; min-height: 18px; }
   @media (max-height: 640px) { #count .n { font-size: 56px; } .btn { min-height: 72px; } #talk { min-height: 80px; } }
 </style>
 </head>
