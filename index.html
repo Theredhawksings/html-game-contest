@@ -19,7 +19,8 @@
   #app { width: 100%; max-width: 480px; min-height: 100dvh; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
   header { display: flex; justify-content: space-between; align-items: center; opacity: .85; font-size: 15px; }
   header b { letter-spacing: .5px; }
-  #mute { font-family: inherit; background: none; border: 1px solid rgba(255,255,255,.25); color: inherit; border-radius: 20px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+  #hbtns { display: flex; gap: 8px; }
+  #mute, #seqbtn, #skip { font-family: inherit; background: none; border: 1px solid rgba(255,255,255,.25); color: inherit; border-radius: 20px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
   #count { text-align: center; line-height: 1; }
   #count .n { font-size: 76px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 4px 30px rgba(0,0,0,.35); display: inline-block; }
   #count .n.pop { animation: pop .18s ease-out; }
@@ -55,17 +56,21 @@
   .btn.ok { outline: 4px solid #8dffb0; filter: brightness(1.15); }
   .btn.no { outline: 4px solid #ff7b8f; opacity: .55; }
   .btn.dim { opacity: .4; }
+  .btn.lit { filter: brightness(1.4) saturate(1.2); transform: translateY(5px) scale(1.03); outline: 5px solid #fff; }
+  #skip { align-self: center; border: 1px solid rgba(255,255,255,.3); color: inherit; border-radius: 20px; padding: 6px 16px; font-size: 14px; cursor: pointer; }
+  #skip[hidden] { display: none; }
   footer { text-align: center; font-size: 14px; opacity: .7; min-height: 18px; }
   @media (max-height: 640px) { #count .n { font-size: 56px; } .btn { min-height: 72px; } #talk { min-height: 80px; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <header><b>방금 뭐 눌렀게?</b><button id="mute" type="button">소리 켜짐</button></header>
+  <header><b>방금 뭐 눌렀게?</b><div id="hbtns"><button id="seqbtn" type="button">순서 도전</button><button id="mute" type="button">소리 켜짐</button></div></header>
   <div id="count"><span class="n" id="n">0</span></div>
   <div id="talk"><div id="bubble"><span id="msg"></span><span id="q"></span></div></div>
   <div id="lock"><i></i></div>
   <div id="pad"></div>
+  <button id="skip" type="button" hidden>그만하기</button>
   <footer id="stats"></footer>
 </div>
 <script>
@@ -124,7 +129,8 @@
     const b = $('bubble'); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
   }
   function stats() {
-    $('stats').textContent = qTotal ? '퀴즈 ' + qRight + '/' + qTotal + ' 정답 · 최고 연속 ' + bestStreak : '아직 아무것도 안 틀리셨네요. 아직은요.';
+    const base = qTotal ? '퀴즈 ' + qRight + '/' + qTotal + ' 정답 · 최고 연속 ' + bestStreak : '아직 아무것도 안 틀리셨네요. 아직은요.';
+    $('stats').textContent = base + (seqBest ? ' · 순서 최고 ' + seqBest : '');
   }
 
   const L = {
@@ -138,6 +144,9 @@
     streak: { 3: '3연속?! 컨디션 좋으신데요.', 5: '5연속… 설마 메모하고 계세요?', 10: '10연속. 이제 좀 무서운데요.' },
     wrongStreak: ['이제 일부러 틀리는 거죠?', '연속으로 틀리기도 재능이에요.', '괜찮아요. 저는 이미 알고 있었어요.'],
     idle: ['…안 눌러요?', '자는 거 아니죠?', '저 여기 있어요. 계속 기다리는 중이에요.', '버튼이 외로워하고 있어요.', '혹시 딴짓하다 질문 놓친 건 아니죠?', '눌러요, 눌러. 누를 수 있잖아요.'],
+    seqOk: ['맞아요. 기억력 괜찮은데요?', '오, 한 칸 더 늘려 볼게요.', '아직 안 틀렸네요. 곧 틀리겠지만.', '꽤 하시네요. 다음은 더 길어요.'],
+    seqFail: ['아깝네요. 정답 순서는 {a}.', '{a}. 눈 깜빡이셨죠?', '정답 순서는 {a}. 다시 해 봐도 돼요.'],
+    seqEnd: ['좋아요, 순서 놀이는 여기까지. 다시 누르세요.', '돌아왔어요. 계속 누르세요.'],
     unlock: '색깔이 하나 늘었어요. 기억할 게 늘었네요 ㅎㅎ',
     shuffle: '아, 버튼 위치 바꿨어요. 눈치챘어요? 아닐 것 같은데.'
   };
@@ -155,7 +164,7 @@
     pad.className = 'c' + n;
     order.filter(i => i < n).forEach((i, pos) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn'; b.style.background = COLORS[i].c; b.textContent = COLORS[i].s;
+      b.type = 'button'; b.className = 'btn'; b.dataset.i = i; b.style.background = COLORS[i].c; b.textContent = COLORS[i].s;
       const k = document.createElement('span'); k.className = 'k'; k.textContent = pos + 1; b.appendChild(k);
       b.addEventListener('pointerdown', e => { e.preventDefault(); pressColor(i, b); });
       pad.appendChild(b);
@@ -170,6 +179,7 @@
 
   // ---------- 누르기 ----------
   function pressColor(i, el) {
+    if (mode === 'seqin') { seqPress(i, el); return; }
     if (mode !== 'press') return;
     const prevN = activeColors();
     steps++; history.push(i); if (history.length > 300) history.shift();
@@ -188,7 +198,7 @@
     } else if (steps % 7 === 0 && Math.random() < 0.7) {
       say(pick(L.taunt));
     }
-    if (--countdown <= 0) setTimeout(() => (!pending && steps >= 12 && Math.random() < 0.28 ? startMemo() : startQuiz()), m ? 1100 : 350);
+    if (--countdown <= 0) setTimeout(chooseEvent, m ? 1100 : 350);
   }
 
   // ---------- 퀴즈 ----------
@@ -208,8 +218,10 @@
   const WORDS = ['사과', '기차', '우산', '연필', '시계', '모자', '의자', '바다', '구름', '가방', '거울', '나무', '신발', '책상', '달걀', '열쇠', '안경', '지갑'];
   const CATS = { '과일': ['사과', '포도', '귤', '수박', '딸기', '복숭아'], '동물': ['강아지', '고양이', '토끼', '말', '사자', '돼지'], '채소': ['당근', '배추', '오이', '감자', '양파', '시금치'], '탈것': ['버스', '기차', '비행기', '자전거', '택시', '오토바이'], '악기': ['피아노', '기타', '바이올린', '드럼', '플루트', '트럼펫'] };
   const SEASONS = ['봄', '여름', '가을', '겨울'];
-  const TOPIC = { last: '색깔', nback: '색깔', absent: '색깔', date: '날짜', weekday: '요일', month: '월', year: '연도', hour: '시각', steps: '누른 횟수', math: '계산', cat: '분류', season: '계절', words: '단어', digits: '숫자' };
-  const TOPICS = ['색깔', '날짜', '요일', '월', '연도', '시각', '누른 횟수', '계산', '분류', '계절', '단어', '숫자'];
+  const FACTS = [['바나나', '노랑'], ['딸기', '빨강'], ['당근', '주황'], ['가지', '보라'], ['잔디', '초록'], ['레몬', '노랑'], ['귤', '주황'], ['토마토', '빨강'], ['맑은 날 하늘', '파랑']];
+  const CHARW = ['무궁화', '대한민국', '아이스크림', '고양이', '비행기', '컴퓨터', '초콜릿', '도서관', '놀이공원', '스마트폰'];
+  const TOPIC = { last: '색깔', nback: '색깔', absent: '색깔', date: '날짜', weekday: '요일', month: '월', year: '연도', hour: '시각', steps: '누른 횟수', math: '계산', cat: '분류', season: '계절', words: '단어', digits: '숫자', mode: '색깔', dayoff: '날짜 계산', wdplus: '날짜 계산', timeplus: '시간 계산', nextyear: '연도', fact: '상식', biggest: '숫자 비교', odd: '숫자 비교', chars: '글자 수', screencount: '화면', pos: '화면' };
+  const TOPICS = ['색깔', '날짜', '요일', '월', '연도', '시각', '누른 횟수', '계산', '분류', '계절', '단어', '숫자', '날짜 계산', '시간 계산', '상식', '숫자 비교', '글자 수', '화면'];
   let pending = null, lastTopic = '';
   const won = v => v.toLocaleString('ko-KR') + '원';
   function stepOpts(correct, unit, fmt) {
@@ -257,6 +269,11 @@
     if (steps >= 6) types.push('math', 'cat');
     if (steps >= 15 && lastTopic) types.push('recall');
     if (steps >= 8) types.push('hour', 'year', 'steps');
+    types.push('dayoff');
+    if (steps >= 6) types.push('fact', 'biggest', 'odd', 'chars');
+    if (steps >= 8) types.push('timeplus', 'wdplus', 'nextyear');
+    if (steps >= 10) types.push('screencount', 'pos');
+    if (len >= 10 && steps >= 15) types.push('mode');
     let t = pick(types.filter(x => x !== lastType));
     if (t === 'absent') {
       const recent = history.slice(-8), uniq = [...new Set(recent)];
@@ -268,7 +285,24 @@
       }
     }
     if (t === 'nback' && len < 2) t = 'last';
+    if (t === 'mode') {
+      const rec = history.slice(-10), cnt = {};
+      rec.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+      const top = Math.max(...Object.values(cnt)), tops = Object.keys(cnt).filter(c => cnt[c] === top);
+      if (tops.length !== 1) t = 'last';
+      else { const ans = +tops[0]; return { type: t, real: false, q: '최근 10번 중 가장 많이 누른 색은?', opts: colorOpts(ans, act), ans }; }
+    }
     switch (t) {
+      case 'dayoff': { const kk = pick([[-2, '그저께'], [-1, '어제'], [1, '내일'], [2, '모레']]); const d = new Date(now); d.setDate(d.getDate() + kk[0]); return { type: t, real: true, q: kk[1] + '는 며칠인가요?', opts: numOpts(d.getDate(), 1, 31, v => v + '일', 5), ans: d.getDate() }; }
+      case 'wdplus': { const k = rand(2, 6), a = (now.getDay() + k) % 7, ids = shuffle([0, 1, 2, 3, 4, 5, 6].filter(x => x !== a)).slice(0, 3); return { type: t, real: true, q: '오늘부터 ' + k + '일 뒤는 무슨 요일인가요?', opts: shuffle([a, ...ids]).map(v => ({ label: WD[v], v })), ans: a }; }
+      case 'timeplus': { const k = rand(2, 5), a = (now.getHours() + k) % 24; return { type: t, real: true, q: '지금부터 ' + k + '시간 뒤는 몇 시인가요?', opts: numOpts(a, 0, 23, hour12, 4), ans: a }; }
+      case 'nextyear': { const kk = pick([[1, '내년'], [-1, '작년']]), a = now.getFullYear() + kk[0]; return { type: t, real: true, q: kk[1] + '은 몇 년도인가요?', opts: numOpts(a, 1900, 3000, v => v + '년', 3), ans: a }; }
+      case 'fact': { const f = pick(FACTS), names = COLORS.map(c => c.n).filter(n => n !== f[1]); return { type: t, real: false, q: f[0] + '의 색깔로 가장 알맞은 것은?', opts: shuffle([f[1], ...shuffle(names).slice(0, 3)]).map(v => ({ label: v, v })), ans: f[1] }; }
+      case 'biggest': { const st = new Set(); while (st.size < 4) st.add(rand(10, 999)); const arr = [...st], big = Math.random() < 0.5, a = big ? Math.max(...arr) : Math.min(...arr); return { type: t, real: false, q: big ? '다음 중 가장 큰 수는?' : '다음 중 가장 작은 수는?', opts: shuffle(arr).map(v => ({ label: String(v), v })), ans: a }; }
+      case 'odd': { const wantOdd = Math.random() < 0.5, par = v => (v % 2 === 1) === wantOdd; const st = new Set(); let a; do { a = rand(1, 99); } while (!par(a)); st.add(a); while (st.size < 4) { const v = rand(1, 99); if (!par(v)) st.add(v); } return { type: t, real: false, q: wantOdd ? '다음 중 홀수는?' : '다음 중 짝수는?', opts: shuffle([...st]).map(v => ({ label: String(v), v })), ans: a }; }
+      case 'chars': { const w = pick(CHARW); return { type: t, real: false, q: "'" + w + "' 글자 수는?", opts: numOpts(w.length, 1, 9, v => v + '글자', 2), ans: w.length }; }
+      case 'screencount': { const n = act.length; return { type: t, real: false, q: '방금 화면에 색 버튼은 몇 개였나요?', opts: numOpts(n, 2, 8, v => v + '개', 2), ans: n }; }
+      case 'pos': { const a = order.filter(i => i < act.length)[0]; return { type: t, real: false, q: '방금 화면에서 왼쪽 위 버튼은 무슨 색이었나요?', opts: colorOpts(a, act), ans: a }; }
       case 'math': { const m = buildMath(); return Object.assign({ type: t, real: false }, m); }
       case 'cat': { const m = buildCat(); return Object.assign({ type: t, real: false }, m); }
       case 'season': { const mo = now.getMonth() + 1, a = mo >= 3 && mo <= 5 ? 0 : mo >= 6 && mo <= 8 ? 1 : mo >= 9 && mo <= 11 ? 2 : 3; return { type: t, real: true, q: '지금은 어느 계절인가요?', opts: shuffle([0, 1, 2, 3]).map(v => ({ label: SEASONS[v], v })), ans: a }; }
@@ -289,6 +323,13 @@
         return { type: 'weekday', real: true, q: '오늘은 무슨 요일인가요?', opts: shuffle([d, ...ids]).map(v => ({ label: WD[v], v })), ans: d };
       }
     }
+  }
+
+  function chooseEvent() {
+    const r = Math.random();
+    if (!pending && steps >= 12 && r < 0.2) startMemo();
+    else if (steps >= 20 && r >= 0.2 && r < 0.34) startSeq();
+    else startQuiz();
   }
 
   function startMemo() {
@@ -362,6 +403,55 @@
       resetCountdown(); armIdle();
     }, ok ? 1700 : 2300);
   }
+
+  // ---------- 색깔 순서 도전 ----------
+  let seqSeq = [], seqPos = 0, seqBest = store.get('seqBest', 0), seqTimers = [];
+  const seqAt = (fn, ms) => { seqTimers.push(setTimeout(fn, ms)); };
+  function seqClear() { seqTimers.forEach(clearTimeout); seqTimers = []; }
+  function seqFlash(i, ms) {
+    const b = Array.prototype.find.call($('pad').children, x => +x.dataset.i === i);
+    if (!b) return;
+    b.classList.add('lit'); beep(COLORS[i].f, ms / 1000, 'triangle', .1);
+    setTimeout(() => b.classList.remove('lit'), ms);
+  }
+  function startSeq() {
+    if (mode !== 'press') return;
+    seqClear();
+    const n = activeColors(); seqSeq = [];
+    for (let k = 0; k < 3; k++) seqSeq.push(rand(0, n - 1));
+    $('bubble').classList.add('quiz'); $('skip').hidden = false;
+    renderPad(); mode = 'seqshow';
+    say('색깔 순서 도전! 불이 켜지는 순서를 기억하세요.', '길이 ' + seqSeq.length);
+    seqShow(1200);
+  }
+  function seqShow(delay) {
+    mode = 'seqshow';
+    const len = seqSeq.length, on = Math.max(320, 620 - len * 14), gap = Math.max(160, 260 - len * 6);
+    seqSeq.forEach((c, k) => seqAt(() => seqFlash(c, on), delay + k * (on + gap)));
+    seqAt(() => { mode = 'seqin'; seqPos = 0; say('같은 순서로 누르세요.', '0 / ' + len); }, delay + len * (on + gap) + 150);
+  }
+  function seqPress(i) {
+    seqFlash(i, 160);
+    if (i === seqSeq[seqPos]) {
+      seqPos++; say('같은 순서로 누르세요.', seqPos + ' / ' + seqSeq.length);
+      if (seqPos === seqSeq.length) {
+        const len = seqSeq.length; mode = 'seqshow';
+        if (len > seqBest) { seqBest = len; store.set('seqBest', seqBest); }
+        stats(); jingle(true);
+        seqAt(() => { seqSeq.push(rand(0, activeColors() - 1)); say(pick(L.seqOk), '다음 길이 ' + seqSeq.length); seqShow(1300); }, 700);
+      }
+    } else {
+      mode = 'seqfb'; jingle(false);
+      say(pick(L.seqFail).replace('{a}', seqSeq.map(c => COLORS[c].n).join(' → ')));
+      seqAt(seqEnd, 3400);
+    }
+  }
+  function seqEnd() {
+    seqClear(); $('skip').hidden = true; $('bubble').classList.remove('quiz');
+    mode = 'press'; renderPad(); resetCountdown(); say(pick(L.seqEnd)); armIdle();
+  }
+  $('seqbtn').addEventListener('click', startSeq);
+  $('skip').addEventListener('click', () => { if (mode.indexOf('seq') === 0) seqEnd(); });
 
   // ---------- 방치 ----------
   function armIdle() {
