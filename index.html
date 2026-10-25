@@ -170,7 +170,16 @@
       pad.appendChild(b);
     });
   }
-  function bumpCount() { const n = $('n'); n.textContent = steps.toLocaleString('ko-KR'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  function fitCount() {
+    const n = $('n'), box = $('count');
+    n.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(n).fontSize), w = n.getBoundingClientRect().width, avail = box.clientWidth;
+    if (w > avail && avail > 0) n.style.fontSize = Math.max(20, Math.floor(base * avail / w * 0.97)) + 'px';
+  }
+  function bumpCount() { const n = $('n'); n.textContent = steps.toLocaleString('ko-KR'); fitCount(); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  window.addEventListener('resize', fitCount);
+  window.addEventListener('load', fitCount);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCount);
 
   function resetCountdown() {
     const lo = Math.max(2, 6 - Math.floor(steps / 50)), hi = lo + Math.max(2, 5 - Math.floor(steps / 80));
