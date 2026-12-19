@@ -61,6 +61,17 @@
   #skip[hidden] { display: none; }
   footer { text-align: center; font-size: 14px; opacity: .7; min-height: 18px; }
   @media (max-height: 640px) { #count .n { font-size: 56px; } .btn { min-height: 72px; } #talk { min-height: 80px; } }
+  /* 사이트에 끼워 넣은 낮은 게임 창(약 720x406)에서 스크롤 없이 다 보이게 */
+  @media (max-height: 520px) {
+    #app { max-width: 640px; gap: 6px; padding: 8px 12px 10px; }
+    #count .n { font-size: 34px; }
+    #talk { min-height: 0; }
+    #bubble { min-height: 0; padding: 7px 14px; font-size: 15px; line-height: 1.4; }
+    #q { font-size: 19px; margin-top: 2px; }
+    #pad { min-height: 0; gap: 10px; }
+    .btn { min-height: 48px; font-size: 24px; border-radius: 16px; }
+    .btn.txt { font-size: 17px; padding: 4px; }
+  }
 </style>
 </head>
 <body>
